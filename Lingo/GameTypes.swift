@@ -6,7 +6,7 @@
 //
 
 import Foundation
- enum LetterState{
+ enum LetterState{ //enum durum struct icindekiler
     case correct
     case present
     case absent
@@ -16,4 +16,10 @@ import Foundation
 struct LetterResult{
    let char: Character
     var state: LetterState
+}
+
+enum GameMode {
+    case normal(wordLength: Int) 
+    case timed(limit: Int, wordLength: Int)
+    case daily
 }

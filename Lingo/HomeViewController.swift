@@ -12,16 +12,93 @@ final class HomeViewController:UIViewController{
     private let dimOverlayView = UIView() //karartma perdesi
     private let logoImageView = UIImageView()
     private let playButton = UIButton(type: .system)
+    
+    private let classicButton = UIButton(type: .system)
+    private let timedButton = UIButton(type: .system)
+    private let dailyButton = UIButton(type: .system)
+    private let button4 = UIButton(type: .system)
+    private let button5 = UIButton(type: .system)
+    private let button6 = UIButton(type: .system)
 
+    private var selectedLength: Int = 5
+    private var selectedMode: GameMode = .normal(wordLength: 5)
+    private let modeStackView: UIStackView = {
+        let stack = UIStackView()
+        stack.axis = .horizontal
+        stack.distribution = .fillEqually
+        stack.spacing = 10
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        return stack
+    }()
+    @objc private func modeSelected(_ sender: UIButton) {
+        [classicButton, timedButton, dailyButton].forEach {
+            $0.backgroundColor = .systemGray4
+            $0.setTitleColor(.label, for: .normal)
+        }
+        
+        sender.backgroundColor = .systemYellow
+        sender.setTitleColor(.black, for: .normal)
+        
+        // 2. Daily (Günlük) mod seçildi mi kontrol et
+        let isDaily = (sender == dailyButton)
+        
+        [button4, button5, button6].forEach {
+            $0.isEnabled = !isDaily
+            $0.alpha = isDaily ? 0.4 : 1.0 // Sönükleştirme efekti
+        }
+        
+        if sender == classicButton {
+            selectedMode = .normal(wordLength: selectedLength) // Senin enum yapına uygun
+        }
+        else if sender == timedButton {
+            selectedMode = .timed(limit: 60, wordLength: selectedLength) // Hem süre hem harf sayısı
+        }
+        else if sender == dailyButton {
+            selectedMode = .daily // Daily modunda harf sayısını API belirleyecek
+        }
+    }
+    
+    var viewModel: GameViewModel!
+    
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
         setupBackground()
         setupLogo()
         setupPlayButton()
+        setupModeSelectionUI()
+    }
+    private func setupModeSelectionUI() {
+        modeStackView.addArrangedSubview(classicButton)
+        modeStackView.addArrangedSubview(timedButton)
+        modeStackView.addArrangedSubview(dailyButton)
+        
+        classicButton.setTitle("CLASSIC", for: .normal)
+        timedButton.setTitle("TIMED", for: .normal)
+        dailyButton.setTitle("DAILY", for: .normal)
+        
+        [classicButton, timedButton, dailyButton].forEach {
+            $0.backgroundColor = .systemGray4
+            $0.layer.cornerRadius = 12
+            $0.titleLabel?.font = .systemFont(ofSize: 14, weight: .bold)
+            $0.addTarget(self, action: #selector(modeSelected(_:)), for: .touchUpInside)
+        }
+        
+        classicButton.backgroundColor = .systemYellow
+        classicButton.setTitleColor(.black, for: .normal)
+        view.addSubview(modeStackView)
+        NSLayoutConstraint.activate([
+            modeStackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            modeStackView.bottomAnchor.constraint(equalTo: playButton.topAnchor, constant: -20),
+            modeStackView.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.8),
+            modeStackView.heightAnchor.constraint(equalToConstant: 44)
+        ])
     }
     @objc private func playTapped() {
-        let gameVC = ViewController() // senin mevcut oyun ekranın
+        let gameVC = ViewController()
+       let secretWord = "KANUN"
+        gameVC.viewModel = GameViewModel(secretWord: secretWord, mode: selectedMode)
+        
         gameVC.modalPresentationStyle = .fullScreen
         present(gameVC, animated: true)
     }
@@ -77,7 +154,70 @@ final class HomeViewController:UIViewController{
         ])
     }
 
+    private func setupLetterSelectionUI() {
+        let buttons = [button4, button5, button6]
+        let lengths = ["4", "5", "6"]
+        let subTitles = ["Letter\nWords", "Letter\nWords", "Letter\nWords"]
 
+        for (index, button) in buttons.enumerated() {
+            // İki satırlı yazı stili (Referans görseldeki gibi)
+            let fullTitle = "\(lengths[index])\n\(subTitles[index])"
+            let attributedTitle = NSMutableAttributedString(string: fullTitle)
+            
+            // Üstteki rakamı büyük yapalım
+            attributedTitle.addAttribute(.font, value: UIFont.systemFont(ofSize: 24, weight: .black), range: NSRange(location: 0, length: 1))
+            // Alttaki yazıyı küçük yapalım
+            attributedTitle.addAttribute(.font, value: UIFont.systemFont(ofSize: 10, weight: .bold), range: NSRange(location: 2, length: subTitles[index].count))
+            
+            button.setAttributedTitle(attributedTitle, for: .normal)
+            button.titleLabel?.numberOfLines = 2
+            button.titleLabel?.textAlignment = .center
+            
+            // Renkler ve Köşeler
+            button.backgroundColor = .white
+            button.setTitleColor(.black, for: .normal)
+            button.layer.cornerRadius = 15
+            button.addTarget(self, action: #selector(letterLengthSelected(_:)), for: .touchUpInside)
+        }
+
+        // StackView kurulumu
+        let letterStack = UIStackView(arrangedSubviews: buttons)
+        letterStack.axis = .horizontal
+        letterStack.distribution = .fillEqually
+        letterStack.spacing = 15
+        letterStack.translatesAutoresizingMaskIntoConstraints = false
+        
+        view.addSubview(letterStack)
+        
+        // Konumlandırma (Mod butonlarının hemen üstünde olsun)
+        NSLayoutConstraint.activate([
+            letterStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            letterStack.bottomAnchor.constraint(equalTo: modeStackView.topAnchor, constant: -20),
+            letterStack.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.85),
+            letterStack.heightAnchor.constraint(equalToConstant: 80)
+        ])
+        
+        // 5 Harf butonunu başlangıçta seçili yapalım (Referans görseldeki turuncu gibi)
+        updateLetterButtonColors(selectedButton: button5)
+    }
+
+    @objc private func letterLengthSelected(_ sender: UIButton) {
+        if sender == button4 { selectedLength = 4 }
+        else if sender == button5 { selectedLength = 5 }
+        else if sender == button6 { selectedLength = 6 }
+        
+        updateLetterButtonColors(selectedButton: sender)
+    }
+
+    private func updateLetterButtonColors(selectedButton: UIButton) {
+        [button4, button5, button6].forEach {
+            $0.backgroundColor = .white
+            $0.setTitleColor(.black, for: .normal)
+        }
+        // Seçilen butonu referans görselindeki (image_48d50d.jpg) gibi turuncu yapalım
+        selectedButton.backgroundColor = .systemOrange
+        selectedButton.setTitleColor(.white, for: .normal)
+    }
     private func setupBackground() {
         backgroundImageView.translatesAutoresizingMaskIntoConstraints = false
         backgroundImageView.image = UIImage(named: "home_bg")
@@ -104,6 +244,8 @@ final class HomeViewController:UIViewController{
         ])
 
     }
-
+ 
     
 }
+
+

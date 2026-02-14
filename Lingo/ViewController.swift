@@ -14,15 +14,16 @@ enum GameState {
 
 class ViewController: UIViewController,UITextFieldDelegate { // UITextFieldDelegate protokolü, kullanıcı etkileşimlerini
     // yakalamak için kullanılan bir iletişim köprüsüdür.
-
+    var viewModel: GameViewModel!
     private let engine = GameEngine(secretWord: "kanun", wordLength: 5)
     private lazy var gridView = GridView(rows: engine.MaxAttempts, cols: engine.wordLength)
-    private let guessTextField = UITextField()
     private var currentRow = 0
     private var currentCol = 0
     private var currentGuess = ""
     private var currentState: GameState = .playing
     private let topBar = GameTopBarView()
+    private let keyboardView = GameKeyboardView()
+
     
     private func startNewRow() {
         let firstChar = Array(engine.secretWord)[0]
@@ -43,69 +44,8 @@ class ViewController: UIViewController,UITextFieldDelegate { // UITextFieldDeleg
         view.layer.insertSublayer(gradient, at: 0)
     }
 
-    
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-       guessTextField.becomeFirstResponder()
-    }
-    func textField(_ textField:UITextField , shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool { //range değişim nerede string yeni basılan harf
-        textField.text = " " //içeride silinecek bir şey var diyorum
-        if currentState != .playing {
-            return false
-        }
 
-        if string == "\n" && currentGuess.count < engine.wordLength {
-            // Satır bitmedi, aynı satırda devam
-            currentCol = currentGuess.count
-            return false
-        }
-
-        if string == "\n" &&  currentGuess.count == engine.wordLength {
-            print("Return tuşuna basıldı, kelime:",currentGuess)
-            if let results = engine.submit(guess: currentGuess){
-                gridView.setResultRow(currentRow, results: results)
-                if currentGuess.lowercased() == engine.secretWord.lowercased(){
-                    currentState = .won
-                    showGameResult()
-                    return false
-                }
-                if currentRow == engine.MaxAttempts - 1 {
-                    currentState = .lost
-                    showGameResult()
-                    return false
-                }
-
-                currentRow += 1
-               startNewRow()
-          
-            }
-            
-            return false
-        }
-        
-        if string.isEmpty{
-            guard currentGuess.count>1 else { return false}
-            print("Silme denendi. Mevcut kelime: \(currentGuess)")
-            guard !currentGuess.isEmpty else{return false}
-            currentGuess.removeLast()
-            currentCol=currentGuess.count
-            
-                gridView.setCell(row: currentRow, col: currentCol, letter: nil)
-                
-            
-            return false
-        }
-
-        guard let char = string.uppercased(with: Locale(identifier: "tr")).first else{return false}
-        guard currentGuess.count<engine.wordLength else{return false}
-        currentCol=currentGuess.count
-        currentGuess.append(char) // State'e (hafızaya) ekle
-        gridView.setCell(row: currentRow, col: currentCol, letter: char)
-        print("Eklenen harf: \(char), Yeni kelime: \(currentGuess)")
-        return false
-    
-
-    }
+ 
  
     private func showGameResult(){
         let resultVC=GameResultViewController(
@@ -115,10 +55,25 @@ class ViewController: UIViewController,UITextFieldDelegate { // UITextFieldDeleg
         )
         resultVC.modalPresentationStyle = .overFullScreen
          present(resultVC, animated: true)
-        resultVC.onRestart = { [weak self] in
+        resultVC.onRestart = { [weak self] in //closure icinde self kullanıyorsan genelde weak self yaz
             self?.restartGame()
         }
 
+    }
+    private func setupUI() {
+        view.addSubview(gridView)
+        view.addSubview(keyboardView)
+        keyboardView.translatesAutoresizingMaskIntoConstraints = false
+                keyboardView.delegate = self
+        
+        NSLayoutConstraint.activate([
+            keyboardView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
+            keyboardView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
+            
+            keyboardView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20),
+            
+            keyboardView.heightAnchor.constraint(equalToConstant: 200)
+        ])
     }
     private func restartGame() {
         currentRow = 0
@@ -130,33 +85,22 @@ class ViewController: UIViewController,UITextFieldDelegate { // UITextFieldDeleg
 
         clearGridUI()
         startNewRow()
+        keyboardView.resetKeyboard()
     }
     private func clearGridUI() {
         gridView.clear()
     }
 
-    
+
     override func viewDidLoad() {
         
         topBar.translatesAutoresizingMaskIntoConstraints = false
         super.viewDidLoad()
         setupBackground()
-
-      
-        
+         setupUI()
         view.backgroundColor = .systemBackground
-        guessTextField.translatesAutoresizingMaskIntoConstraints = false
-        guessTextField.borderStyle = .roundedRect
-        guessTextField.autocapitalizationType = .none
-        guessTextField.autocorrectionType = .no
-        guessTextField.returnKeyType = .default
-       guessTextField.alpha = 0.01
-
-        view.addSubview(guessTextField)
-        guessTextField.delegate=self
-
-        
         view.addSubview(topBar)
+        view.addSubview(gridView)
         gridView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(gridView)
         NSLayoutConstraint.activate([
@@ -168,14 +112,10 @@ class ViewController: UIViewController,UITextFieldDelegate { // UITextFieldDeleg
                     gridView.topAnchor.constraint(equalTo: topBar.bottomAnchor, constant: 24),
                     gridView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
                     gridView.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.9), // Ekranın %90'ı
-                    gridView.bottomAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20),
-            gridView.heightAnchor.constraint(equalToConstant: 400),
+            gridView.bottomAnchor.constraint(equalTo: keyboardView.topAnchor, constant: -20),                    gridView.heightAnchor.constraint(equalToConstant: 400),
                 
-                gridView.bottomAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20)
-                
-            
+
         ])
-      
        startNewRow()
 
     }
@@ -184,3 +124,48 @@ class ViewController: UIViewController,UITextFieldDelegate { // UITextFieldDeleg
 
 }
 
+extension ViewController: GameKeyboardDelegate {
+    
+    func keyboardDidTapLetter(_ letter: Character) {
+        if currentState != .playing { return } //oyun bittiyse klavye calısmayacak
+        if currentGuess.count<engine.wordLength{
+            currentGuess.append(letter)
+            currentCol=currentGuess.count-1
+            gridView.setCell(row: currentRow, col: currentCol, letter: letter)
+        }
+    }
+    
+    func keyboardDidTapDelete() {
+        if currentGuess.count>1{
+            currentGuess.removeLast()
+            currentCol=currentGuess.count
+            gridView.setCell(row: currentRow, col: currentCol, letter: nil)
+        }
+    }
+    
+    func keyboardDidTapEnter() {
+        if currentGuess.count == engine.wordLength {
+            if let results = engine.submit(guess: currentGuess) {
+                gridView.setResultRow(currentRow, results: results)
+                
+                for result in results {
+                    keyboardView.updateKeyColor(letter: result.char, state: result.state)
+                }
+                for result in results {
+                    print("Boyanacak harf: \(result.char), Durum: \(result.state)") // Debug için ekle
+                    keyboardView.updateKeyColor(letter: result.char, state: result.state)
+                }
+                if currentGuess.lowercased() == engine.secretWord.lowercased() {
+                    currentState = .won
+                    showGameResult()
+                } else if currentRow == engine.MaxAttempts - 1 {
+                    currentState = .lost
+                    showGameResult()
+                } else {
+                    currentRow += 1
+                    startNewRow()
+                }
+            }
+        }
+    }
+}
