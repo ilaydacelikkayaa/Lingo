@@ -30,6 +30,7 @@ final class HomeViewController:UIViewController{
         stack.translatesAutoresizingMaskIntoConstraints = false
         return stack
     }()
+    
     @objc private func modeSelected(_ sender: UIButton) {
         [classicButton, timedButton, dailyButton].forEach {
             $0.backgroundColor = .systemGray4
@@ -39,23 +40,21 @@ final class HomeViewController:UIViewController{
         sender.backgroundColor = .systemYellow
         sender.setTitleColor(.black, for: .normal)
         
-        // 2. Daily (Günlük) mod seçildi mi kontrol et
         let isDaily = (sender == dailyButton)
         
         [button4, button5, button6].forEach {
             $0.isEnabled = !isDaily
-            $0.alpha = isDaily ? 0.4 : 1.0 // Sönükleştirme efekti
+            $0.alpha = isDaily ? 0.4 : 1.0 //dailyde harf secilmeyecek
         }
         
         if sender == classicButton {
-            selectedMode = .normal(wordLength: selectedLength) // Senin enum yapına uygun
+            selectedMode = .normal(wordLength: selectedLength)
         }
         else if sender == timedButton {
-            selectedMode = .timed(limit: 60, wordLength: selectedLength) // Hem süre hem harf sayısı
+            selectedMode = .timed(limit: 60, wordLength: selectedLength)
         }
         else if sender == dailyButton {
-            selectedMode = .daily // Daily modunda harf sayısını API belirleyecek
-        }
+            selectedMode = .daily         }
     }
     
     var viewModel: GameViewModel!
@@ -67,6 +66,7 @@ final class HomeViewController:UIViewController{
         setupLogo()
         setupPlayButton()
         setupModeSelectionUI()
+        setupLetterSelectionUI()
     }
     private func setupModeSelectionUI() {
         modeStackView.addArrangedSubview(classicButton)
@@ -160,27 +160,22 @@ final class HomeViewController:UIViewController{
         let subTitles = ["Letter\nWords", "Letter\nWords", "Letter\nWords"]
 
         for (index, button) in buttons.enumerated() {
-            // İki satırlı yazı stili (Referans görseldeki gibi)
             let fullTitle = "\(lengths[index])\n\(subTitles[index])"
             let attributedTitle = NSMutableAttributedString(string: fullTitle)
             
-            // Üstteki rakamı büyük yapalım
             attributedTitle.addAttribute(.font, value: UIFont.systemFont(ofSize: 24, weight: .black), range: NSRange(location: 0, length: 1))
-            // Alttaki yazıyı küçük yapalım
             attributedTitle.addAttribute(.font, value: UIFont.systemFont(ofSize: 10, weight: .bold), range: NSRange(location: 2, length: subTitles[index].count))
             
             button.setAttributedTitle(attributedTitle, for: .normal)
             button.titleLabel?.numberOfLines = 2
             button.titleLabel?.textAlignment = .center
             
-            // Renkler ve Köşeler
             button.backgroundColor = .white
             button.setTitleColor(.black, for: .normal)
             button.layer.cornerRadius = 15
             button.addTarget(self, action: #selector(letterLengthSelected(_:)), for: .touchUpInside)
         }
 
-        // StackView kurulumu
         let letterStack = UIStackView(arrangedSubviews: buttons)
         letterStack.axis = .horizontal
         letterStack.distribution = .fillEqually
@@ -189,7 +184,6 @@ final class HomeViewController:UIViewController{
         
         view.addSubview(letterStack)
         
-        // Konumlandırma (Mod butonlarının hemen üstünde olsun)
         NSLayoutConstraint.activate([
             letterStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             letterStack.bottomAnchor.constraint(equalTo: modeStackView.topAnchor, constant: -20),
@@ -197,7 +191,6 @@ final class HomeViewController:UIViewController{
             letterStack.heightAnchor.constraint(equalToConstant: 80)
         ])
         
-        // 5 Harf butonunu başlangıçta seçili yapalım (Referans görseldeki turuncu gibi)
         updateLetterButtonColors(selectedButton: button5)
     }
 
@@ -214,7 +207,6 @@ final class HomeViewController:UIViewController{
             $0.backgroundColor = .white
             $0.setTitleColor(.black, for: .normal)
         }
-        // Seçilen butonu referans görselindeki (image_48d50d.jpg) gibi turuncu yapalım
         selectedButton.backgroundColor = .systemOrange
         selectedButton.setTitleColor(.white, for: .normal)
     }
