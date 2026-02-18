@@ -96,11 +96,9 @@ final class HomeViewController:UIViewController{
     }
     @objc private func playTapped() {
         let gameVC = ViewController()
-       let secretWord = "KANUN"
-        gameVC.viewModel = GameViewModel(secretWord: secretWord, mode: selectedMode)
-        
+        // ViewModel'i init içinde kurmak daha sağlıklıdır ama şimdilik nil olmadığından emin ol
         gameVC.modalPresentationStyle = .fullScreen
-        present(gameVC, animated: true)
+        self.present(gameVC, animated: true)
     }
  
 
@@ -163,7 +161,7 @@ final class HomeViewController:UIViewController{
             let fullTitle = "\(lengths[index])\n\(subTitles[index])"
             let attributedTitle = NSMutableAttributedString(string: fullTitle)
             
-            attributedTitle.addAttribute(.font, value: UIFont.systemFont(ofSize: 24, weight: .black), range: NSRange(location: 0, length: 1))
+            attributedTitle.addAttribute(.font, value: UIFont.systemFont(ofSize: 32, weight: .black), range: NSRange(location: 0, length: 1))
             attributedTitle.addAttribute(.font, value: UIFont.systemFont(ofSize: 10, weight: .bold), range: NSRange(location: 2, length: subTitles[index].count))
             
             button.setAttributedTitle(attributedTitle, for: .normal)
@@ -203,9 +201,26 @@ final class HomeViewController:UIViewController{
     }
 
     private func updateLetterButtonColors(selectedButton: UIButton) {
-        [button4, button5, button6].forEach {
-            $0.backgroundColor = .white
-            $0.setTitleColor(.black, for: .normal)
+        [button4, button5, button6].forEach { button in
+            UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 0.6, initialSpringVelocity: 0.4, options: .curveEaseInOut) {
+                if button == selectedButton {
+                                button.backgroundColor = .systemOrange
+                                button.setTitleColor(.white, for: .normal)
+                                button.transform = CGAffineTransform(scaleX: 1.15, y: 1.15) // Büyütme efekti
+                                
+                                
+                                button.layer.shadowOpacity = 0.3
+                                button.layer.shadowOffset = CGSize(width: 0, height: 4)
+                                button.layer.shadowRadius = 6
+                            }
+                else {
+                                button.backgroundColor = .white
+                                button.setTitleColor(.black, for: .normal)
+                                button.transform = .identity 
+                                button.layer.shadowOpacity = 0
+                            }
+                
+            }
         }
         selectedButton.backgroundColor = .systemOrange
         selectedButton.setTitleColor(.white, for: .normal)

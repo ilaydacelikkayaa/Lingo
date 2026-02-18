@@ -10,7 +10,7 @@ import UIKit
 
 class GameResultViewController: UIViewController {
     var onRestart: (() -> Void)?
-
+    private var currentWordObject: GameWord?
     private let isWin: Bool
     private let answer: String
     
@@ -23,10 +23,13 @@ class GameResultViewController: UIViewController {
     private let meaningTitleLabel = UILabel()
     private let meaningLabel = UILabel()
     private let newGameButton = UIButton(type: .system)
+    private let definition: String
 
-    init(isWin: Bool, answer: String) {
+
+    init(isWin: Bool, answer: String,definition:String) {
         self.isWin = isWin
         self.answer = answer
+        self.definition=definition
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) {
@@ -58,7 +61,7 @@ class GameResultViewController: UIViewController {
         cardView.layer.masksToBounds = false
         cardView.transform = CGAffineTransform(scaleX: 0.9, y: 0.9)
         cardView.alpha = 0
-        
+        meaningLabel.text = definition
         view.addSubview(cardView)
 
         stackView.translatesAutoresizingMaskIntoConstraints = false
@@ -105,7 +108,7 @@ class GameResultViewController: UIViewController {
         meaningLabel.font = .systemFont(ofSize: 16, weight: .regular)
         meaningLabel.textColor = .label
         meaningLabel.numberOfLines = 0
-        meaningLabel.text = "Yükleniyor..." // API gelene kadar placeholder
+        meaningLabel.text = definition
 
         stackView.addArrangedSubview(meaningTitleLabel)
         stackView.addArrangedSubview(meaningLabel)
@@ -118,6 +121,7 @@ class GameResultViewController: UIViewController {
         newGameButton.setTitleColor(.white, for: .normal)
         newGameButton.layer.cornerRadius = 10
         newGameButton.heightAnchor.constraint(equalToConstant: 44).isActive = true
+
         NSLayoutConstraint.activate([
             cardView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             cardView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
@@ -126,7 +130,8 @@ class GameResultViewController: UIViewController {
             stackView.topAnchor.constraint(equalTo: cardView.topAnchor, constant: 24),
              stackView.leadingAnchor.constraint(equalTo: cardView.leadingAnchor, constant: 20),
              stackView.trailingAnchor.constraint(equalTo: cardView.trailingAnchor, constant: -20),
-             stackView.bottomAnchor.constraint(equalTo: cardView.bottomAnchor, constant: -24)
+             stackView.bottomAnchor.constraint(equalTo: cardView.bottomAnchor, constant: -24),
+           
         
         ])
 
