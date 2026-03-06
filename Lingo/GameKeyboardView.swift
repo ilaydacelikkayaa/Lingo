@@ -6,12 +6,13 @@
 //
 
 import UIKit
-protocol GameKeyboardDelegate: AnyObject {//anyobject ile sadece class kullanabilir
+protocol GameKeyboardDelegate: AnyObject { //anyobject ile sadece class kullanabilir
     //kim kullanıyorsa şu fonksiyonları kullanmalı
     func keyboardDidTapLetter(_ letter: Character)
     func keyboardDidTapDelete()
     func keyboardDidTapEnter()
 }
+
 final class GameKeyboardView: UIView {
     private var keysDictionary: [Character: UIButton] = [:]
 
@@ -44,7 +45,6 @@ final class GameKeyboardView: UIView {
     private func setupUI() {
         addSubview(mainStackView)
         
-        // StackView'ı ekrana sabitle (Auto Layout)
         NSLayoutConstraint.activate([
             mainStackView.topAnchor.constraint(equalTo: topAnchor),
             mainStackView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
@@ -54,6 +54,7 @@ final class GameKeyboardView: UIView {
         
         createButtons()
     }
+    
     func resetKeyboard() {
         for button in keysDictionary.values {
             UIView.animate(withDuration: 0.3) {
@@ -62,6 +63,7 @@ final class GameKeyboardView: UIView {
             }
         }
     }
+    
     
     func updateKeyColor(letter: Character, state: LetterState) {
         let uppercasedLetter = Character(String(letter).uppercased(with: Locale(identifier: "tr")))
@@ -116,9 +118,11 @@ final class GameKeyboardView: UIView {
         
         if title == "ENTER" {
             delegate?.keyboardDidTapEnter()
-        } else if title == "DEL" {
+        }
+        else if title == "DEL" {
             delegate?.keyboardDidTapDelete()
-        } else {
+        }
+        else {
             delegate?.keyboardDidTapLetter(title.first!)
         }
     }

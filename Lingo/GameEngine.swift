@@ -59,7 +59,7 @@ final class GameEngine{
         
         
     }
-    //değerlendirme
+    
     private func evaluate(guess:[Character],secret:[Character])->[LetterResult]{
         var results = Array(repeating:LetterResult(char: " ", state: .absent),count:wordLength)
         var remainingCounts:[Character:Int]=[:]

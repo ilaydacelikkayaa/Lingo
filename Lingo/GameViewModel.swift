@@ -7,17 +7,20 @@
 
 import Foundation
 final class GameViewModel{
-    private let engine:GameEngine
-   let gameMode: GameMode //normal,sürekli,günlük
+    
+    private let engine: GameEngine
+    let gameMode: GameMode
+    
     var onDataUpdate: (() -> Void)?
-        var onGameFinished: ((Bool, String) -> Void)?
+    
+    var onGameFinished: ((Bool, String) -> Void)?
+    
     init(secretWord: String, mode: GameMode) {
         self.gameMode = mode
         self.engine = GameEngine(secretWord: secretWord, wordLength: secretWord.count)
     }
-    func handleLetterInput(_ letter: Character) {
-        print("Basılan harf: \(letter)")
-    }
+    
+  
     func submitCurrentGuess(guess: String) {
             if let results = engine.submit(guess: guess) {
                 onDataUpdate?()

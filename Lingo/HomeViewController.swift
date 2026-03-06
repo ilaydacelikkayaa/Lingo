@@ -96,7 +96,10 @@ final class HomeViewController:UIViewController{
     }
     @objc private func playTapped() {
         let gameVC = ViewController()
-        // ViewModel'i init içinde kurmak daha sağlıklıdır ama şimdilik nil olmadığından emin ol
+        
+        // Seçilen modu oyun ekranına aktar
+        gameVC.gameMode = selectedMode
+        
         gameVC.modalPresentationStyle = .fullScreen
         self.present(gameVC, animated: true)
     }

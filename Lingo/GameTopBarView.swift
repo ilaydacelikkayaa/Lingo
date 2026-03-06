@@ -7,50 +7,64 @@
 
 import Foundation
 import UIKit
-final class GameTopBarView: UIView{
-    private let backButton = UIButton(type: .system)
-    private let resetButton = UIButton(type: .system)
 
-    private let titleLabel = UILabel()
+protocol GameTopBarDelegate: AnyObject {
+    func didTapBack()
+    func didTapReset()
+}
+
+final class GameTopBarView: UIView{
+    
+    weak var delegate : GameTopBarDelegate?
+
+    
+    private lazy var titleLabel: UILabel = {
+        let label = UILabel()
+        label.text = "BINGO"
+        label.font = .systemFont(ofSize: 23, weight: .bold)
+        label.textColor = .white
+        label.textAlignment = .center
+        return label
+    }()
+    
+    private func createActionButton(imageName: String, action: Selector) -> UIButton {
+            let button = UIButton(type: .system)
+            button.setImage(UIImage(systemName: imageName), for: .normal)
+            button.tintColor = .white
+            button.backgroundColor = UIColor.white.withAlphaComponent(0.15)
+            button.layer.cornerRadius = 12
+            button.clipsToBounds = true
+            button.translatesAutoresizingMaskIntoConstraints = false
+            button.addTarget(self, action: action, for: .touchUpInside)
+            return button
+        }
+    private lazy var backButton = createActionButton(imageName: "chevron.left",
+                                                        action: #selector(handleBackTap))
+    
+    private lazy var resetButton = createActionButton(imageName: "arrow.counterclockwise",
+                                                           action: #selector(handleResetTap))
+    
     override init(frame: CGRect) {
         super.init(frame: frame)
         setupUI()
         setupLayout()
-  
     }
+    
+    
     required override init(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
+    
     private func setupUI() {
         backgroundColor = UIColor.black.withAlphaComponent(0.35)
-        layer.cornerRadius = 20 //layer çizim işlerini yapar
-        layer.masksToBounds = false
+
+        layer.cornerRadius = 20
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.5
         layer.shadowOffset = CGSize(width: 0, height: 6)
         layer.shadowRadius = 12
-
-
-        backButton.setImage(UIImage(systemName: "chevron.left"), for: .normal)
-        backButton.tintColor = .white
-        
-        backButton.backgroundColor = UIColor.white.withAlphaComponent(0.15)
-        backButton.layer.cornerRadius = 16
-        backButton.clipsToBounds = true
-
-        resetButton.backgroundColor = UIColor.white.withAlphaComponent(0.15)
-        resetButton.layer.cornerRadius = 16
-        resetButton.clipsToBounds = true
-
-        
-        titleLabel.text = "BINGO"
-        titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
-        titleLabel.textColor = .white
-        titleLabel.textAlignment = .center
-        
-        resetButton.setImage(UIImage(systemName: "arrow.counterclockwise"), for: .normal)
-        resetButton.tintColor = .white
     }
+    
     private func setupLayout() {
         backButton.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -75,7 +89,13 @@ final class GameTopBarView: UIView{
             titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor)
         ])
     }
-
+    @objc private func handleBackTap() {
+            delegate?.didTapBack()
+        }
+        
+        @objc private func handleResetTap() {
+            delegate?.didTapReset()
+        }
 
 }
 
