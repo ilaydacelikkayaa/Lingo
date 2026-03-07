@@ -13,10 +13,7 @@ enum GameState {
     case lost
 }
 
-class ViewController: UIViewController,UITextFieldDelegate { // UITextFieldDelegate protokolü, kullanıcı etkileşimlerini
-    // yakalamak için kullanılan bir iletişim köprüsüdür.
-    
-    // Ana ekrandan (HomeViewController) gelecek olan oyun modu
+class ViewController: UIViewController,UITextFieldDelegate {
     var gameMode: GameMode = .normal(wordLength: 5)
     
     var viewModel: GameViewModel!
@@ -65,10 +62,68 @@ class ViewController: UIViewController,UITextFieldDelegate { // UITextFieldDeleg
         )
         resultVC.modalPresentationStyle = .overFullScreen
         present(resultVC, animated: true)
-        resultVC.onRestart = { [weak self] in //closure icinde self kullanıyorsan genelde weak self yaz
+        resultVC.onRestart = { [weak self] in
             self?.restartGame()
         }
         
+    }
+    // MARK: - Kelime Yükleme Mantığı (Tek Bir Noktadan)
+    private func loadNewWord() {
+        let length: Int
+        switch self.gameMode {
+        case .normal(let len), .timed(_, let len): length = len
+        case .daily: length = 5
+        }
+
+        NetworkManager.shared.fetchWords(withLength: length) { [weak self] words in
+            guard let self = self, let allWords = words else { return }
+            
+            DispatchQueue.main.async {
+                var isDailyMode = false
+                if case .daily = self.gameMode {
+                    isDailyMode = true
+                }
+
+                let filtered = isDailyMode ? allWords.filter { $0.isDaily } : allWords
+                
+                guard let randomWord = filtered.randomElement() else { return }
+                
+                self.currentWordObject = randomWord
+                self.setupGameWithWord(randomWord.text)
+            }
+        }
+    }
+
+    // MARK: - Restart Fonksiyonu (Daha Temiz)
+    private func restartGame() {
+        currentRow = 0
+        currentCol = 0
+        currentGuess = ""
+        currentState = .playing
+        
+        keyboardView.resetKeyboard()
+       
+        gridView.clear()
+        
+        loadNewWord()
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        setupBackground()
+        setupCommonUI()
+        loadNewWord()
+    }
+    private func setupCommonUI() {
+        view.addSubview(topBar)
+        topBar.translatesAutoresizingMaskIntoConstraints = false
+        
+        NSLayoutConstraint.activate([
+            topBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
+            topBar.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            topBar.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.9),
+            topBar.heightAnchor.constraint(equalToConstant: 56)
+        ])
     }
     
     private func setupUI() {
@@ -103,116 +158,14 @@ class ViewController: UIViewController,UITextFieldDelegate { // UITextFieldDeleg
         
         print("Oyun Başladı! Hedef Kelime: \(word)")
     }
-    private func restartGame() {
-        currentRow = 0
-        currentCol = 0
-        currentGuess = ""
-        currentState = .playing
-        clearGridUI()
-        startNewRow()
-        keyboardView.resetKeyboard()
-        
-        // Aynı moda göre tekrar kelime çek
-        NetworkManager.shared.fetchWords { [weak self] words in
-            guard let self = self,
-                  let allWords = words else { return }
-            
-            let filteredWords: [GameWord]
-            switch self.gameMode {
-            case .normal(let length),
-                 .timed(_, let length):
-                filteredWords = allWords.filter { $0.length == length && $0.isDaily == false }
-            case .daily:
-                filteredWords = allWords.filter { $0.isDaily }
-            }
-            
-            guard let randomWord = filteredWords.randomElement() else {
-                print("Restart için uygun kelime bulunamadı")
-                return
-            }
-            
-            DispatchQueue.main.async {
-                self.currentWordObject = randomWord
-                self.engine = GameEngine(
-                    secretWord: randomWord.text.lowercased(),
-                    wordLength: randomWord.text.count
-                )
-                
-                // Grid'i tamamen yeniden kur
-                self.gridView.removeFromSuperview()
-                self.gridView = GridView(
-                    rows: self.engine!.MaxAttempts,
-                    cols: self.engine!.wordLength
-                )
-                self.gridView.translatesAutoresizingMaskIntoConstraints = false
-                self.view.addSubview(self.gridView)
-                
-                NSLayoutConstraint.activate([
-                    self.gridView.topAnchor.constraint(equalTo: self.topBar.bottomAnchor, constant: 24),
-                    self.gridView.centerXAnchor.constraint(equalTo: self.view.centerXAnchor),
-                    self.gridView.widthAnchor.constraint(equalTo: self.view.widthAnchor, multiplier: 0.9),
-                    self.gridView.heightAnchor.constraint(equalToConstant: 400)
-                ])
-                
-                self.startNewRow()
-            }
-        }
-    }
+ 
     
     private func clearGridUI() {
         gridView?.clear()
     }
     
     
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        
-        setupBackground()
-        view.backgroundColor = .systemBackground
-        
-        view.addSubview(topBar)
-        topBar.translatesAutoresizingMaskIntoConstraints = false
-        
-        NSLayoutConstraint.activate([
-            topBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
-            topBar.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            topBar.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.9),
-            topBar.heightAnchor.constraint(equalToConstant: 56)
-            
-        ])
-        
-        NetworkManager.shared.fetchWords { [weak self] words in
-            guard let self = self,
-                  let allWords = words else {
-                print("Hata: Kelimeler MockAPI'den yüklenemedi!")
-                return
-            }
-            
-            // gameMode'a göre uygun kelime seçimi
-            let filteredWords: [GameWord]
-            switch self.gameMode {
-            case .normal(let length),
-                 .timed(_, let length):
-                filteredWords = allWords.filter { $0.length == length && $0.isDaily == false }
-            case .daily:
-                filteredWords = allWords.filter { $0.isDaily }
-            }
-            
-            guard let randomWord = filteredWords.randomElement() else {
-                print("Uygun kelime bulunamadı")
-                return
-            }
-            
-            DispatchQueue.main.async {
-                self.currentWordObject = randomWord
-                print("Definition:", randomWord.definition)
-                self.setupGameWithWord(randomWord.text)
-            }
-        }
-        
-        
-        
-    }
+  
 }
 
 extension ViewController: GameKeyboardDelegate {

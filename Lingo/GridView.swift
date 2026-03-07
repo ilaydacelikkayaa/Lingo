@@ -20,9 +20,12 @@ final class GridView: UIView {
         super.init(frame: .zero)
         setUp()
     }
+    
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
+    
+    
     private func setUp(){
         outerStack.translatesAutoresizingMaskIntoConstraints = false
         outerStack.axis = .vertical
@@ -70,6 +73,7 @@ final class GridView: UIView {
             guard row>=0, row<rows,col>=0,col<cols else {return}
             cells[row][col].setLetter(letter)
         }
+    
         func setRow(_ row:Int,text:String){
             let chars = Array(text)
             for col in 0..<cols {

@@ -11,21 +11,54 @@ final class GameViewModel{
     private let engine: GameEngine
     let gameMode: GameMode
     
-    var onDataUpdate: (() -> Void)?
+    private(set) var currentGuess: String = ""
+    private let fixedFirstLetter: Character
     
+    var onDataUpdate: (() -> Void)?
     var onGameFinished: ((Bool, String) -> Void)?
+    var onError: ((String) -> Void)?
     
     init(secretWord: String, mode: GameMode) {
         self.gameMode = mode
         self.engine = GameEngine(secretWord: secretWord, wordLength: secretWord.count)
+        self.fixedFirstLetter = secretWord.first!
+        resetGuessWithFixedLetter()
     }
     
-  
-    func submitCurrentGuess(guess: String) {
-            if let results = engine.submit(guess: guess) {
+    private func resetGuessWithFixedLetter() {
+            currentGuess = String(fixedFirstLetter)
+            onDataUpdate?()
+        }
+    
+    func handleLetterInput(_ letter: Character) {
+        if currentGuess.count < engine.wordLength {
+            currentGuess.append(letter)
+            onDataUpdate?()
+        }
+    }
+    
+    func handleBackspace() {
+            if currentGuess.count > 1 {
+                currentGuess.removeLast()
                 onDataUpdate?()
+            } else {
+                print("Hata: İlk harf sistem tarafından verildiği için silinemez!")
+            }
+        }
+    
+    func submitGuess() {
+            guard currentGuess.count == engine.wordLength else { return }
+
+            if let _ = engine.submit(guess: currentGuess) {
+                if !engine.isSolved && engine.attemptsLeft > 0 {
+                    resetGuessWithFixedLetter()
+                }
                 
-                // Oyun bitti mi kontrolü
+                checkGameStatus()
+            }
+        }
+    
+    private func checkGameStatus() {
                 if engine.isSolved {
                     onGameFinished?(true, engine.secretWord)
                 } else if engine.attemptsLeft == 0 {
@@ -33,4 +66,5 @@ final class GameViewModel{
                 }
             }
         }
-}
+        
+

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+
 struct GameWord:Codable{ //json to swift or swift to json
     let id:String
     let text: String

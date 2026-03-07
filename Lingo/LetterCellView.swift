@@ -1,62 +1,74 @@
-//
-//  LetterCellView.swift
-//  Lingo
-//
-//  Created by İlayda Çelikkaya on 19.01.2026.
-//
-
-import Foundation
 import UIKit
-final class LetterCellView: UIView{
-    private let label=UILabel()
-    override init(frame: CGRect){
+
+final class LetterCellView: UIView {
+    
+    private let label = UILabel()
+    
+    override init(frame: CGRect) {
         super.init(frame: frame)
-        setup()
+        setupUI()
     }
+    
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented") //storyboard kullanılmayacak
+        fatalError("Storyboard is not supported")
     }
-    private func setup() {
-        layer.cornerRadius = 6
+    
+    private func setupUI() {
+        layer.cornerRadius = 4
         layer.borderWidth = 2
-        layer.borderColor = UIColor.systemGray4.cgColor // Çerçeve rengi açık gri
+        layer.borderColor = UIColor.systemGray4.cgColor
+        backgroundColor = .clear
+        
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = .systemFont(ofSize: 22, weight: .bold)
+        label.font = .systemFont(ofSize: 30, weight: .black)
         label.textColor = .white
         label.textAlignment = .center
         addSubview(label)
         
         NSLayoutConstraint.activate([
-            label.centerXAnchor.constraint(equalTo: centerXAnchor), //yatayda tam orta
-            label.centerYAnchor.constraint(equalTo: centerYAnchor)
+            label.centerXAnchor.constraint(equalTo: centerXAnchor),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+            self.heightAnchor.constraint(equalTo: self.widthAnchor)
         ])
     }
-    func setLetter (_ char:Character?){
-        if let char {
-            label.text = String(char).uppercased()
-        }
-        else {
-            label.text = ""
-        }
+    
+    // MARK: - Helper Methods
+    
+    func setLetter(_ char: Character?) {
+        label.text = char.map { String($0).uppercased() } ?? ""
         
+        UIView.animate(withDuration: 0.1) {
+            self.layer.borderColor = char != nil ? UIColor.systemGray2.cgColor : UIColor.systemGray4.cgColor
+            if char != nil {
+                self.transform = CGAffineTransform(scaleX: 1.05, y: 1.05)
+            }
+        } completion: { _ in
+            UIView.animate(withDuration: 0.1) {
+                self.transform = .identity
+            }
+        }
     }
+    
     func resetAppearance() {
         backgroundColor = .clear
         layer.borderColor = UIColor.systemGray4.cgColor
+        label.text = ""
+        transform = .identity
     }
 
-    func setState(_ state:LetterState){
-        switch state{
-        case .correct:
-            backgroundColor = UIColor.systemGreen
-            layer.borderColor = UIColor.systemGreen.cgColor
-        case .present:
-            backgroundColor = UIColor.systemOrange
-            layer.borderColor = UIColor.systemOrange.cgColor
-        case .absent:
-            backgroundColor=UIColor.systemGray4
-            layer.borderColor = UIColor.systemGray4.cgColor
+    func setState(_ state: LetterState) {
+        UIView.transition(with: self, duration: 0.5, options: .transitionFlipFromTop) {
+            switch state {
+            case .correct:
+                self.backgroundColor = .systemGreen
+                self.layer.borderColor = UIColor.systemGreen.cgColor
+            case .present:
+                self.backgroundColor = .systemOrange
+                self.layer.borderColor = UIColor.systemOrange.cgColor
+            case .absent:
+                self.backgroundColor = .systemGray4
+                self.layer.borderColor = UIColor.systemGray4.cgColor
+            }
         }
-        //bu fonksiyon hücrenin görünümünü letterstate e gore günceller
     }
 }

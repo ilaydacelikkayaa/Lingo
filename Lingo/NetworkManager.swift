@@ -1,37 +1,43 @@
-//
-//  NetworkManager.swift
-//  Lingo
-//
-//  Created by İlayda Çelikkaya on 16.02.2026.
-//
 import Foundation
 
-class NetworkManager {
+final class NetworkManager {
     static let shared = NetworkManager()
+    private init() {}
     
-    private let urlString = "https://699216078f29113acd3d2359.mockapi.io/words"
-    func fetchWords(completion: @escaping ([GameWord]?) -> Void) {
-        guard let url = URL(string: urlString) else { return }
+    private let baseURL = "https://699216078f29113acd3d2359.mockapi.io/words"
+
+    func fetchWords(withLength length: Int, completion: @escaping ([GameWord]?) -> Void) {
+        
+        let urlWithFilter = "\(baseURL)?length=\(length)"
+        
+        guard let url = URL(string: urlWithFilter) else {
+            completion(nil)
+            return
+        }
         
         URLSession.shared.dataTask(with: url) { data, response, error in
             if let error = error {
-                print("Hata: \(error.localizedDescription)")
-                completion(nil)
+                print("Network Error: \(error.localizedDescription)")
+                DispatchQueue.main.async { completion(nil) }
                 return
             }
             
             guard let data = data else {
-                completion(nil)
+                DispatchQueue.main.async { completion(nil) }
                 return
             }
             
             do {
-                let decodedWords = try JSONDecoder().decode([GameWord].self, from: data)
-                completion(decodedWords)
+                let decoder = JSONDecoder()
+                let decodedWords = try decoder.decode([GameWord].self, from: data)
+                
+                DispatchQueue.main.async {
+                    completion(decodedWords)
+                }
             } catch {
-                print("JSON Çözme Hatası: \(error)")
-                completion(nil)
+                print("Decoding Error: \(error)")
+                DispatchQueue.main.async { completion(nil) }
             }
-        }.resume() 
+        }.resume()
     }
 }
