@@ -21,8 +21,8 @@ final class GameTopBarView: UIView{
     private lazy var titleLabel: UILabel = {
         let label = UILabel()
         label.text = "BINGO"
-        label.font = .systemFont(ofSize: 23, weight: .bold)
-        label.textColor = .white
+        label.font = .systemFont(ofSize: 24, weight: .black)
+        label.textColor = .systemOrange
         label.textAlignment = .center
         return label
     }()
@@ -56,13 +56,16 @@ final class GameTopBarView: UIView{
     }
     
     private func setupUI() {
-        backgroundColor = UIColor.black.withAlphaComponent(0.35)
-
-        layer.cornerRadius = 20
+        backgroundColor = .white.withAlphaComponent(0.8)
+        layer.cornerRadius = 16
+        
         layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.5
-        layer.shadowOffset = CGSize(width: 0, height: 6)
-        layer.shadowRadius = 12
+        layer.shadowOpacity = 0.1
+        layer.shadowOffset = CGSize(width: 0, height: 4)
+        layer.shadowRadius = 8
+        
+        layer.borderWidth = 1
+        layer.borderColor = UIColor.systemGray6.cgColor
     }
     
     private func setupLayout() {

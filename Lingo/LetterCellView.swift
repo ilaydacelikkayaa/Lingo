@@ -14,16 +14,19 @@ final class LetterCellView: UIView {
     }
     
     private func setupUI() {
-        layer.cornerRadius = 4
+        layer.cornerRadius = 6
         layer.borderWidth = 2
         layer.borderColor = UIColor.systemGray4.cgColor
-        backgroundColor = .clear
+        
+        backgroundColor = UIColor(red: 25/255, green: 35/255, blue: 65/255, alpha: 1)
         
         label.translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: 30, weight: .black)
-        label.textColor = .white
+        label.textColor = .white 
         label.textAlignment = .center
         addSubview(label)
+        
+    
         
         NSLayoutConstraint.activate([
             label.centerXAnchor.constraint(equalTo: centerXAnchor),
@@ -66,9 +69,8 @@ final class LetterCellView: UIView {
                 self.backgroundColor = .systemOrange
                 self.layer.borderColor = UIColor.systemOrange.cgColor
             case .absent:
-                self.backgroundColor = .systemGray4
-                self.layer.borderColor = UIColor.systemGray4.cgColor
+                self.backgroundColor = .systemGray
+                self.layer.borderColor = UIColor.systemGray.cgColor
             }
         }
-    }
-}
+    }}

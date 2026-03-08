@@ -7,11 +7,7 @@
 
 import UIKit
 
-enum GameState {
-    case playing
-    case won
-    case lost
-}
+var currentState: GameState = .start
 
 class ViewController: UIViewController,UITextFieldDelegate {
     var gameMode: GameMode = .normal(wordLength: 5)
@@ -27,6 +23,10 @@ class ViewController: UIViewController,UITextFieldDelegate {
     private let topBar = GameTopBarView()
     private let keyboardView = GameKeyboardView()
     
+    // MARK: - Daily Mode UI Elements
+    private let dailyInfoView = UIView()
+    private let dailyBadgeLabel = UILabel()
+    private let trophyImageView = UIImageView()
     
     private func startNewRow() {
         guard let engine = engine, gridView != nil else { return }
@@ -39,13 +39,14 @@ class ViewController: UIViewController,UITextFieldDelegate {
     private func setupBackground() {
         let gradient = CAGradientLayer()
         gradient.colors = [
-            UIColor(red: 20/255, green: 30/255, blue: 60/255, alpha: 1).cgColor,
-            UIColor(red: 10/255, green: 15/255, blue: 35/255, alpha: 1).cgColor
+            UIColor(red: 240/255, green: 242/255, blue: 255/255, alpha: 1).cgColor, // Çok açık buz mavisi
+            UIColor.white.cgColor // Altta temiz bir beyaz
         ]
-        gradient.startPoint = CGPoint(x: 0, y: 0)
-        gradient.endPoint = CGPoint(x: 1, y: 1)
+        gradient.startPoint = CGPoint(x: 0.5, y: 0)
+        gradient.endPoint = CGPoint(x: 0.5, y: 1)
         gradient.frame = view.bounds
         
+        view.layer.sublayers?.filter { $0 is CAGradientLayer }.forEach { $0.removeFromSuperlayer() }
         view.layer.insertSublayer(gradient, at: 0)
     }
     
@@ -113,6 +114,9 @@ class ViewController: UIViewController,UITextFieldDelegate {
         setupBackground()
         setupCommonUI()
         loadNewWord()
+        if case .daily = self.gameMode {
+            setupDailySpecialUI()
+        }
     }
     private func setupCommonUI() {
         view.addSubview(topBar)
@@ -156,12 +160,64 @@ class ViewController: UIViewController,UITextFieldDelegate {
         self.setupUI()
         self.startNewRow()
         
-        print("Oyun Başladı! Hedef Kelime: \(word)")
+        print("Game is starting target word: \(word)")
     }
  
     
     private func clearGridUI() {
         gridView?.clear()
+    }
+    private func setupDailySpecialUI() {
+        dailyBadgeLabel.text = "DAILY CHALLENGE"
+        dailyBadgeLabel.font = .systemFont(ofSize: 12, weight: .black)
+        dailyBadgeLabel.textColor = .white
+        dailyBadgeLabel.backgroundColor = .systemOrange
+        dailyBadgeLabel.layer.cornerRadius = 6
+        dailyBadgeLabel.clipsToBounds = true
+        dailyBadgeLabel.translatesAutoresizingMaskIntoConstraints = false
+        
+        trophyImageView.image = UIImage(systemName: "trophy.fill")
+        trophyImageView.tintColor = .systemYellow
+        trophyImageView.contentMode = .scaleAspectFit
+        trophyImageView.translatesAutoresizingMaskIntoConstraints = false
+        
+        dailyInfoView.backgroundColor = UIColor(red: 255/255, green: 242/255, blue: 200/255, alpha: 1)
+        dailyInfoView.layer.cornerRadius = 12
+        dailyInfoView.layer.borderWidth = 1
+        dailyInfoView.layer.borderColor = UIColor.systemOrange.withAlphaComponent(0.3).cgColor
+        dailyInfoView.translatesAutoresizingMaskIntoConstraints = false
+        
+        let infoLabel = UILabel()
+        infoLabel.text = "You have only one chance for this word today. This is where champions are made!"
+        infoLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        infoLabel.textColor = .brown
+        infoLabel.numberOfLines = 0
+        infoLabel.textAlignment = .center
+        infoLabel.translatesAutoresizingMaskIntoConstraints = false
+        
+        dailyInfoView.addSubview(infoLabel)
+        view.addSubview(dailyInfoView)
+        view.addSubview(dailyBadgeLabel)
+        view.addSubview(trophyImageView)
+        
+        NSLayoutConstraint.activate([
+            dailyBadgeLabel.topAnchor.constraint(equalTo: topBar.bottomAnchor, constant: 8),
+            dailyBadgeLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            dailyBadgeLabel.heightAnchor.constraint(equalToConstant: 24),
+            
+            trophyImageView.centerYAnchor.constraint(equalTo: dailyBadgeLabel.centerYAnchor),
+            trophyImageView.leadingAnchor.constraint(equalTo: dailyBadgeLabel.trailingAnchor, constant: 8),
+            trophyImageView.widthAnchor.constraint(equalToConstant: 20),
+            
+            dailyInfoView.topAnchor.constraint(equalTo: dailyBadgeLabel.bottomAnchor, constant: 12),
+            dailyInfoView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            dailyInfoView.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.85),
+            
+            infoLabel.topAnchor.constraint(equalTo: dailyInfoView.topAnchor, constant: 10),
+            infoLabel.bottomAnchor.constraint(equalTo: dailyInfoView.bottomAnchor, constant: -10),
+            infoLabel.leadingAnchor.constraint(equalTo: dailyInfoView.leadingAnchor, constant: 15),
+            infoLabel.trailingAnchor.constraint(equalTo: dailyInfoView.trailingAnchor, constant: -15)
+        ])
     }
     
     

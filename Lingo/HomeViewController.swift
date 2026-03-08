@@ -119,7 +119,6 @@ final class HomeViewController: UIViewController {
         activeModeType = ModeType(rawValue: sender.tag) ?? .classic
         updateModeSelectionUI()
         
-        // Daily seçilirse harf seçimini kısıtla
         let isDaily = activeModeType == .daily
         [button4, button5, button6].forEach {
             $0.isEnabled = !isDaily
@@ -134,7 +133,7 @@ final class HomeViewController: UIViewController {
 
     @objc private func playTapped() {
         let gameVC = ViewController()
-        gameVC.gameMode = selectedMode // Computed property sayesinde her zaman güncel!
+        gameVC.gameMode = selectedMode
         gameVC.modalPresentationStyle = .fullScreen
         present(gameVC, animated: true)
     }
@@ -164,7 +163,7 @@ final class HomeViewController: UIViewController {
     // MARK: - Görsel Kurulumlar
         private func setupBackground() {
             backgroundImageView.translatesAutoresizingMaskIntoConstraints = false
-            backgroundImageView.image = UIImage(named: "home_bg")
+            backgroundImageView.image = UIImage(named: "bingo")
             backgroundImageView.contentMode = .scaleAspectFill
             view.addSubview(backgroundImageView)
             
@@ -187,16 +186,18 @@ final class HomeViewController: UIViewController {
 
     private func setupLogo() {
         logoImageView.translatesAutoresizingMaskIntoConstraints = false
-        logoImageView.image = UIImage(named: "logo_bingo")
+        logoImageView.image = UIImage(named: "logo")
         logoImageView.contentMode = .scaleAspectFit
         view.addSubview(logoImageView)
         
         NSLayoutConstraint.activate([
             logoImageView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             
-            logoImageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 60),
-            logoImageView.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.8),
-            logoImageView.heightAnchor.constraint(equalToConstant: 180) 
+            logoImageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 40),
+            
+            logoImageView.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.9),
+            
+            logoImageView.heightAnchor.constraint(equalToConstant: 500)
         ])
     }
 
