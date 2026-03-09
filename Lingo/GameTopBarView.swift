@@ -102,6 +102,11 @@ final class GameTopBarView: UIView{
         titleLabel.textColor = color
     }
     
+    func setResetVisible(_ visible: Bool) {
+        resetButton.isHidden = !visible
+        resetButton.isEnabled = visible
+    }
+    
     @objc private func handleBackTap() {
             delegate?.didTapBack()
         }

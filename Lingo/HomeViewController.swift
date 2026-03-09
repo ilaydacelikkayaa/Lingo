@@ -6,6 +6,9 @@ final class HomeViewController: UIViewController {
     private var selectedLength: Int = 5
     private var activeModeType: ModeType = .classic
     
+    // Daily modun bugün oynanıp oynanmadığını kontrol için anahtar
+    private let dailyPlayedDateKey = "dailyPlayedDate"
+    
     private var selectedMode: GameMode {
         switch activeModeType {
         case .classic: return .normal(wordLength: selectedLength)
@@ -116,7 +119,15 @@ final class HomeViewController: UIViewController {
 
     // MARK: - Actions
     @objc private func modeTapped(_ sender: UIButton) {
-        activeModeType = ModeType(rawValue: sender.tag) ?? .classic
+        let tappedType = ModeType(rawValue: sender.tag) ?? .classic
+        
+        // Daily moda geçmek isterse ve bugün zaten oynandıysa, kilit ekranı göster
+        if tappedType == .daily && hasPlayedDailyToday() {
+            showDailyLockedAlert()
+            return
+        }
+        
+        activeModeType = tappedType
         updateModeSelectionUI()
         
         let isDaily = activeModeType == .daily
@@ -132,6 +143,12 @@ final class HomeViewController: UIViewController {
     }
 
     @objc private func playTapped() {
+        // Daily seçiliyse ve bugün oynandıysa, oyunu açma
+        if activeModeType == .daily && hasPlayedDailyToday() {
+            showDailyLockedAlert()
+            return
+        }
+        
         let gameVC = ViewController()
         gameVC.gameMode = selectedMode
         gameVC.modalPresentationStyle = .fullScreen
@@ -145,6 +162,15 @@ final class HomeViewController: UIViewController {
             let isSelected = button.tag == activeModeType.rawValue
             button.backgroundColor = isSelected ? .systemYellow : .systemGray4
             button.setTitleColor(isSelected ? .black : .label, for: .normal)
+        }
+        
+        // Eğer daily bugün oynandıysa butonu pasifleştir
+        if hasPlayedDailyToday() {
+            dailyButton.isEnabled = false
+            dailyButton.alpha = 0.5
+        } else {
+            dailyButton.isEnabled = true
+            dailyButton.alpha = 1.0
         }
     }
 
@@ -218,6 +244,24 @@ final class HomeViewController: UIViewController {
                 playButton.heightAnchor.constraint(equalToConstant: 56)
             ])
         }
+    
+    // MARK: - Daily Helpers
+    private func hasPlayedDailyToday() -> Bool {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: Date())
+        return UserDefaults.standard.string(forKey: dailyPlayedDateKey) == today
+    }
+    
+    private func showDailyLockedAlert() {
+        let alert = UIAlertController(
+            title: "Daily kilitli",
+            message: "Günün kelimesini zaten oynadın. Yarın tekrar deneyebilirsin.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Tamam", style: .default, handler: nil))
+        present(alert, animated: true, completion: nil)
+    }
 }
 
 // MARK: - Helper Types
