@@ -28,16 +28,17 @@ final class GameTopBarView: UIView{
     }()
     
     private func createActionButton(imageName: String, action: Selector) -> UIButton {
-            let button = UIButton(type: .system)
-            button.setImage(UIImage(systemName: imageName), for: .normal)
-            button.tintColor = .white
-            button.backgroundColor = UIColor.white.withAlphaComponent(0.15)
-            button.layer.cornerRadius = 12
-            button.clipsToBounds = true
-            button.translatesAutoresizingMaskIntoConstraints = false
-            button.addTarget(self, action: action, for: .touchUpInside)
-            return button
-        }
+        let button = UIButton(type: .system)
+        button.setImage(UIImage(systemName: imageName), for: .normal)
+        
+        button.tintColor = .systemGray
+        button.backgroundColor = UIColor.systemGray6 
+        
+        button.layer.cornerRadius = 10
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.addTarget(self, action: action, for: .touchUpInside)
+        return button
+    }
     private lazy var backButton = createActionButton(imageName: "chevron.left",
                                                         action: #selector(handleBackTap))
     
@@ -92,6 +93,15 @@ final class GameTopBarView: UIView{
             titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor)
         ])
     }
+    // MARK: - Public Methods
+    func setTitle(_ text: String) {
+        titleLabel.text = text
+    }
+    
+    func setTitleColor(_ color: UIColor) {
+        titleLabel.textColor = color
+    }
+    
     @objc private func handleBackTap() {
             delegate?.didTapBack()
         }

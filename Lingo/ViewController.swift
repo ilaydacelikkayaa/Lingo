@@ -10,16 +10,21 @@ import UIKit
 var currentState: GameState = .start
 
 class ViewController: UIViewController,UITextFieldDelegate {
+    //MARK: -Properties
     var gameMode: GameMode = .normal(wordLength: 5)
-    
-    var viewModel: GameViewModel!
     private var engine : GameEngine?
-    private  var gridView : GridView!
     private var currentWordObject: GameWord?
+    private var currentState: GameState = .playing
+
+    // MARK: - Game Metrics (Sayaçlar ve İndeksler)
+    private var gameTimer: Timer?
+    private var timeLeft: Int = 0
     private var currentRow = 0
     private var currentCol = 0
     private var currentGuess = ""
-    private var currentState: GameState = .playing
+    
+    // MARK: - UI Components (Görsel Bileşenler)
+    private var gridView: GridView!
     private let topBar = GameTopBarView()
     private let keyboardView = GameKeyboardView()
     
@@ -28,6 +33,57 @@ class ViewController: UIViewController,UITextFieldDelegate {
     private let dailyBadgeLabel = UILabel()
     private let trophyImageView = UIImageView()
     
+
+    
+    // MARK: - Business Logic (Oyun Mantığı)
+    private func loadNewWord() {
+        let length: Int
+        switch self.gameMode {
+        case .normal(let len), .timed(_, let len):
+            length = len
+        case .daily:
+            length = 5
+        }
+
+        NetworkManager.shared.fetchWords(withLength: length) { [weak self] words in
+            guard let self = self, let allWords = words else { return }
+            
+            DispatchQueue.main.async {
+                var isDailyMode = false
+                var timeLimit: Int?
+
+                switch self.gameMode {
+                case .daily:
+                    isDailyMode = true
+                case .timed(let limit, _):
+                    timeLimit = limit
+                default:
+                    break
+                }
+
+                let filtered = isDailyMode ? allWords.filter { $0.isDaily } : allWords
+                guard let randomWord = filtered.randomElement() else { return }
+                
+                self.currentWordObject = randomWord
+                self.setupGameWithWord(randomWord.text)
+
+                if let limit = timeLimit {
+                    self.startTimer(duration: limit)
+                } else {
+                    self.stopTimer()
+                    self.topBar.setTitle("BINGO")
+                }
+            }
+        }
+    }
+    private func setupGameWithWord(_ word: String) {
+        self.engine = GameEngine(secretWord: word.lowercased(), wordLength: word.count)
+        
+        self.setupUI()
+        self.startNewRow()
+        
+        print("Game is starting target word: \(word)")
+    }
     private func startNewRow() {
         guard let engine = engine, gridView != nil else { return }
         let firstChar = Array(engine.secretWord)[0]
@@ -36,11 +92,76 @@ class ViewController: UIViewController,UITextFieldDelegate {
         gridView.setCell(row: currentRow, col: 0, letter: firstChar)
     }
     
+    // MARK: - Timer Management
+    private func startTimer(duration: Int) {
+        stopTimer()
+        
+        timeLeft = duration
+        updateTimerLabel()
+        
+        gameTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            
+            if self.timeLeft > 0 {
+                self.timeLeft -= 1
+                self.updateTimerLabel()
+            } else {
+                self.stopTimer()
+                self.timeIsUp()
+            }
+        }
+    }
+    
+    private func stopTimer() {
+        gameTimer?.invalidate()
+        gameTimer = nil
+    }
+    private func updateTimerLabel() {
+        let minutes = timeLeft / 60
+        let seconds = timeLeft % 60
+        let timeString = String(format: "%02d:%02d", minutes, seconds)
+        
+        topBar.setTitle("TIME: \(timeString)")
+        
+        if timeLeft <= 30 && timeLeft > 0 {
+            topBar.setTitleColor(.systemRed)
+            let generator = UIImpactFeedbackGenerator(style: .medium)
+            generator.impactOccurred()
+            
+            UIView.animate(withDuration: 0.2, animations: {
+                self.topBar.transform = CGAffineTransform(scaleX: 1.05, y: 1.05)
+            }) { _ in
+                UIView.animate(withDuration: 0.2) {
+                    self.topBar.transform = .identity
+                }
+            }
+        }
+    }
+    private func timeIsUp() {
+        currentState = .lost
+        showGameResult()
+    }
+    
+    // MARK: - UI Layout & Setup
+    
+    private func setupCommonUI() {
+        view.addSubview(topBar)
+        topBar.delegate = self
+        topBar.translatesAutoresizingMaskIntoConstraints = false
+        
+        NSLayoutConstraint.activate([
+            topBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
+            topBar.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            topBar.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.9),
+            topBar.heightAnchor.constraint(equalToConstant: 56)
+        ])
+    }
+    
     private func setupBackground() {
         let gradient = CAGradientLayer()
         gradient.colors = [
-            UIColor(red: 240/255, green: 242/255, blue: 255/255, alpha: 1).cgColor, // Çok açık buz mavisi
-            UIColor.white.cgColor // Altta temiz bir beyaz
+            UIColor(red: 240/255, green: 242/255, blue: 255/255, alpha: 1).cgColor,
+            UIColor.white.cgColor 
         ]
         gradient.startPoint = CGPoint(x: 0.5, y: 0)
         gradient.endPoint = CGPoint(x: 0.5, y: 1)
@@ -68,35 +189,7 @@ class ViewController: UIViewController,UITextFieldDelegate {
         }
         
     }
-    // MARK: - Kelime Yükleme Mantığı (Tek Bir Noktadan)
-    private func loadNewWord() {
-        let length: Int
-        switch self.gameMode {
-        case .normal(let len), .timed(_, let len): length = len
-        case .daily: length = 5
-        }
-
-        NetworkManager.shared.fetchWords(withLength: length) { [weak self] words in
-            guard let self = self, let allWords = words else { return }
-            
-            DispatchQueue.main.async {
-                var isDailyMode = false
-                if case .daily = self.gameMode {
-                    isDailyMode = true
-                }
-
-                let filtered = isDailyMode ? allWords.filter { $0.isDaily } : allWords
-                
-                guard let randomWord = filtered.randomElement() else { return }
-                
-                self.currentWordObject = randomWord
-                self.setupGameWithWord(randomWord.text)
-            }
-        }
-    }
-
-    // MARK: - Restart Fonksiyonu (Daha Temiz)
-    private func restartGame() {
+     private func restartGame() {
         currentRow = 0
         currentCol = 0
         currentGuess = ""
@@ -118,17 +211,7 @@ class ViewController: UIViewController,UITextFieldDelegate {
             setupDailySpecialUI()
         }
     }
-    private func setupCommonUI() {
-        view.addSubview(topBar)
-        topBar.translatesAutoresizingMaskIntoConstraints = false
-        
-        NSLayoutConstraint.activate([
-            topBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
-            topBar.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            topBar.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.9),
-            topBar.heightAnchor.constraint(equalToConstant: 56)
-        ])
-    }
+
     
     private func setupUI() {
         guard let engine = engine else { return }
@@ -154,14 +237,7 @@ class ViewController: UIViewController,UITextFieldDelegate {
         ])
     }
     
-    private func setupGameWithWord(_ word: String) {
-        self.engine = GameEngine(secretWord: word.lowercased(), wordLength: word.count)
-        
-        self.setupUI()
-        self.startNewRow()
-        
-        print("Game is starting target word: \(word)")
-    }
+
  
     
     private func clearGridUI() {
@@ -220,14 +296,13 @@ class ViewController: UIViewController,UITextFieldDelegate {
         ])
     }
     
-    
+
   
 }
-
+// MARK: - Keyboard Delegate Extension
 extension ViewController: GameKeyboardDelegate {
     
     func keyboardDidTapLetter(_ letter: Character) {
-        // Engine var mı ve oyun devam ediyor mu kontrolü
         guard let engine = engine, currentState == .playing else { return }
         
         if currentGuess.count < engine.wordLength {
@@ -252,7 +327,6 @@ extension ViewController: GameKeyboardDelegate {
             if let results = engine.submit(guess: currentGuess) {
                 gridView.setResultRow(currentRow, results: results)
                 
-                // Klavye renklerini güncelleme
                 results.forEach { keyboardView.updateKeyColor(letter: $0.char, state: $0.state) }
                 
                 if currentGuess.lowercased() == engine.secretWord.lowercased() {
@@ -267,5 +341,16 @@ extension ViewController: GameKeyboardDelegate {
                 }
             }
         }
+    }
+}
+// MARK: - TopBar Actions
+extension ViewController: GameTopBarDelegate {
+    func didTapBack() {
+        stopTimer()
+        dismiss(animated: true, completion: nil)
+    }
+    
+    func didTapReset() {
+        restartGame()
     }
 }

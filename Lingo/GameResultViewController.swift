@@ -47,7 +47,7 @@ class GameResultViewController: UIViewController {
     
     private lazy var wordTitleLabel: UILabel = {
         let label = UILabel()
-        label.text = "Doğru Kelime"
+        label.text = "Correct Word"
         label.textAlignment = .center
         label.font = .systemFont(ofSize: 14, weight: .medium)
         label.textColor = .secondaryLabel
@@ -64,7 +64,7 @@ class GameResultViewController: UIViewController {
     
     private lazy var meaningTitleLabel: UILabel = {
         let label = UILabel()
-        label.text = "Kelimenin Anlamı"
+        label.text = "Word definition"
         label.textAlignment = .center
         label.font = .systemFont(ofSize: 14, weight: .medium)
         label.textColor = .secondaryLabel
@@ -82,7 +82,7 @@ class GameResultViewController: UIViewController {
     
     private lazy var newGameButton: UIButton = {
         let button = UIButton(type: .system)
-        button.setTitle("Yeni Oyun", for: .normal)
+        button.setTitle("Play Again", for: .normal)
         button.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
         button.backgroundColor = .systemBlue
         button.setTitleColor(.white, for: .normal)
@@ -150,10 +150,10 @@ class GameResultViewController: UIViewController {
     
     private func configureResultState() {
         if isWin {
-            titleLabel.text = "Tebrikler"
+            titleLabel.text = "Great Job!"
             cardView.layer.borderColor = UIColor.systemGreen.cgColor
         } else {
-            titleLabel.text = "Kaybettin"
+            titleLabel.text = "Game Over"
             cardView.layer.borderColor = UIColor.systemRed.cgColor
         }
 
